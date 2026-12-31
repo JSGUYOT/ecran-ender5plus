@@ -41,10 +41,12 @@ Seul le FNK0115L a été essayé. Une autre imprimante Klipper demande d'adapter
 
 ### Où l'acheter
 
+Prix : **environ une quarantaine d'euros** fin décembre 2026.
+
 - [Amazon.fr, Freenove 4,3 pouces IPS 800 × 480 tactile capacitif](https://www.amazon.fr/dp/B0H93T6TZD)
 - [Boutique officielle Freenove](https://store.freenove.com/products/fnk0115) : choisir la version **4,3 pouces IPS (FNK0115L)**
 
-*Liens relevés le 31 décembre 2026. Ils peuvent ne plus être valables par la suite : dans ce cas, chercher « Freenove FNK0115L ». Vérifier la référence avant d'acheter, car des modèles très proches existent (TN, 480 × 272, 5 pouces) et n'ont pas été essayés. Ces liens ne rapportent rien à l'auteur.*
+*Prix et liens relevés le 31 décembre 2026. Ils peuvent changer ou ne plus être valables par la suite : dans ce cas, chercher « Freenove FNK0115L ». Vérifier la référence avant d'acheter, car des modèles très proches existent (TN, 480 × 272, 5 pouces) et n'ont pas été essayés. Ces liens ne rapportent rien à l'auteur.*
 
 ## Installer l'image sur l'écran
 
