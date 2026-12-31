@@ -39,6 +39,13 @@ Interface en **français, anglais, allemand, espagnol et italien**. Les images d
 
 Seul le FNK0115L a été essayé. Une autre imprimante Klipper demande d'adapter les limites de déplacement (350 × 350 × 400 mm) et les préréglages dans `src/ui.cpp`.
 
+### Où l'acheter
+
+- [Amazon.fr, Freenove 4,3 pouces IPS 800 × 480 tactile capacitif](https://www.amazon.fr/dp/B0H93T6TZD)
+- [Boutique officielle Freenove](https://store.freenove.com/products/fnk0115) : choisir la version **4,3 pouces IPS (FNK0115L)**
+
+*Liens relevés le 31 décembre 2026. Ils peuvent ne plus être valables par la suite : dans ce cas, chercher « Freenove FNK0115L ». Vérifier la référence avant d'acheter, car des modèles très proches existent (TN, 480 × 272, 5 pouces) et n'ont pas été essayés. Ces liens ne rapportent rien à l'auteur.*
+
 ## Installer l'image sur l'écran
 
 Commandes prévues pour Linux. L'écran se branche à l'ordinateur en USB.
