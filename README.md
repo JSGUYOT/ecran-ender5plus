@@ -1,255 +1,257 @@
-# Écran tactile pour Ender 5 Plus sous Klipper
+# Touchscreen for the Ender 5 Plus running Klipper
 
-Un petit écran tactile autonome pour piloter une Creality Ender 5 Plus sous Klipper. Il parle à l'imprimante par le Wi-Fi, à travers Moonraker, et se règle sans toucher au code.
+**English** · [Français](README-FR.md) · [Deutsch](README-DE.md) · [Español](README-ES.md) · [Italiano](README-IT.md)
 
-![Animation d'allumage](docs/allumage.gif)
+A small standalone touchscreen to control a Creality Ender 5 Plus running Klipper. It talks to the printer over Wi-Fi, through Moonraker, and is set up without touching the code.
 
-![Accueil](docs/01-accueil.png)
+![Start-up animation](docs/en/allumage.gif)
 
-Interface en **français, anglais, allemand, espagnol et italien**. Les images de cette page viennent du simulateur, avec des valeurs d'exemple.
+![Home](docs/en/01-accueil.png)
 
-## Sommaire
+Interface in **French, English, German, Spanish and Italian**. The pictures on this page come from the simulator, with sample values.
 
-1. [Matériel](#matériel)
-2. [Installer l'image sur l'écran](#installer-limage-sur-lécran)
-3. [Premier démarrage](#premier-démarrage)
-4. [Trouver la clé d'API](#trouver-la-clé-dapi)
-5. [Toutes les pages](#toutes-les-pages)
-6. [Changer de langue](#changer-de-langue)
-7. [Réinitialiser l'écran](#réinitialiser-lécran)
-8. [En cas de problème](#en-cas-de-problème)
-9. [Utilisation prudente](#utilisation-prudente)
-10. [Compiler et modifier](#compiler-et-modifier)
-11. [Revenir au logiciel d'origine](#revenir-au-logiciel-dorigine)
+## Contents
+
+1. [Hardware](#hardware)
+2. [Install the image on the screen](#install-the-image-on-the-screen)
+3. [First start](#first-start)
+4. [Find the API key](#find-the-api-key)
+5. [All the pages](#all-the-pages)
+6. [Change the language](#change-the-language)
+7. [Reset the screen](#reset-the-screen)
+8. [Troubleshooting](#troubleshooting)
+9. [Safe use](#safe-use)
+10. [Build and modify](#build-and-modify)
+11. [Go back to the original software](#go-back-to-the-original-software)
 12. [Secrets](#secrets)
-13. [Composants utilisés](#composants-utilisés)
+13. [Components used](#components-used)
 14. [Licence](#licence)
 
-## Matériel
+## Hardware
 
-| Élément | Modèle |
+| Item | Model |
 |---|---|
-| Écran | Freenove **FNK0115L**, 4,3 pouces IPS, 800 × 480, tactile capacitif |
-| Processeur | ESP32-S3, 16 Mo de mémoire flash, avec PSRAM |
-| Définition de carte utilisée | `esp32-8048S043C` (Sunton), aux broches identiques |
-| Imprimante | Creality Ender 5 Plus sous Klipper, avec Moonraker et un BLTouch |
-| Alimentation | USB 5 V |
+| Screen | Freenove **FNK0115L**, 4.3-inch IPS, 800 × 480, capacitive touch |
+| Processor | ESP32-S3, 16 MB of flash memory, with PSRAM |
+| Board definition used | `esp32-8048S043C` (Sunton), with identical pins |
+| Printer | Creality Ender 5 Plus running Klipper, with Moonraker and a BLTouch |
+| Power | USB 5 V |
 
-**Ne pas alimenter l'écran par le connecteur de l'écran d'origine de l'imprimante.**
+**Do not power the screen from the connector of the printer's original screen.**
 
-Seul le FNK0115L a été essayé. Une autre imprimante Klipper demande d'adapter les limites de déplacement (350 × 350 × 400 mm) et les préréglages dans `src/ui.cpp`.
+Only the FNK0115L has been tested. For another Klipper printer, adapt the travel limits (350 × 350 × 400 mm) and the presets in `src/ui.cpp`.
 
-### Où l'acheter
+### Where to buy it
 
-Prix : **environ une quarantaine d'euros** fin décembre 2026.
+Price: **around 40 euros** at the end of December 2026.
 
-- [Amazon.fr, Freenove 4,3 pouces IPS 800 × 480 tactile capacitif](https://www.amazon.fr/dp/B0H93T6TZD)
-- [Boutique officielle Freenove](https://store.freenove.com/products/fnk0115) : choisir la version **4,3 pouces IPS (FNK0115L)**
+- [Amazon.com, Freenove 4.3-inch IPS 800 × 480 capacitive touch](https://www.amazon.com/dp/B0H93T6TZD)
+- [Official Freenove store](https://store.freenove.com/products/fnk0115): choose the **4.3-inch IPS version (FNK0115L)**
 
-*Prix et liens relevés le 31 décembre 2026. Ils peuvent changer ou ne plus être valables par la suite : dans ce cas, chercher « Freenove FNK0115L ». Vérifier la référence avant d'acheter, car des modèles très proches existent (TN, 480 × 272, 5 pouces) et n'ont pas été essayés. Ces liens ne rapportent rien à l'auteur.*
+*Price and links checked on 31 December 2026. They may change or stop working later: in that case, search for "Freenove FNK0115L". Check the reference before buying, because very similar models exist (TN, 480 × 272, 5-inch) and have not been tested. The author earns nothing from these links.*
 
-## Installer l'image sur l'écran
+## Install the image on the screen
 
-Commandes prévues pour Linux. L'écran se branche à l'ordinateur en USB.
+These commands are for Linux. The screen connects to the computer over USB.
 
-### 1. Installer l'outil d'écriture
+### 1. Install the flashing tool
 
 ```bash
 python3 -m venv ~/.local/share/esptool
 ~/.local/share/esptool/bin/pip install esptool
 ```
 
-### 2. Sauvegarder le logiciel d'origine
+### 2. Back up the original software
 
-Brancher l'écran en USB, puis donner l'accès au port (à refaire après chaque branchement) :
+Plug the screen in over USB, then allow access to the port (to be repeated each time you plug it in):
 
 ```bash
 sudo setfacl -m u:$USER:rw /dev/ttyUSB0
-~/.local/share/esptool/bin/esptool --port /dev/ttyUSB0 --baud 921600 read-flash 0 0x1000000 origine-FNK0115L.bin
+~/.local/share/esptool/bin/esptool --port /dev/ttyUSB0 --baud 921600 read-flash 0 0x1000000 original-FNK0115L.bin
 ```
 
-Garder ce fichier en lieu sûr. Il ne faut pas le publier s'il a été relevé après le réglage du Wi-Fi : il contiendrait le mot de passe.
+Keep this file somewhere safe. Do not publish it if it was read after setting up the Wi-Fi: it would contain the password.
 
-### 3. Écrire l'image
+### 3. Write the image
 
-Télécharger `ecran-ender5plus.bin` dans la partie **Releases** du dépôt, puis :
+Download `ecran-ender5plus.bin` from the **Releases** section of the repository, then:
 
 ```bash
 ~/.local/share/esptool/bin/esptool --port /dev/ttyUSB0 --baud 921600 write-flash 0 ecran-ender5plus.bin
 ```
 
-L'écran redémarre tout seul. Cette image complète **remet aussi les réglages à zéro**. Pour mettre à jour en gardant ses réglages, passer par `./installer.sh` (voir [Compiler et modifier](#compiler-et-modifier)).
+The screen restarts by itself. This full image **also resets the settings**. To update while keeping your settings, use `./installer.sh` (see [Build and modify](#build-and-modify)).
 
-## Premier démarrage
+## First start
 
-### 1. Choisir la langue
+### 1. Choose the language
 
-![Choix de la langue](docs/26-langue.png)
+![Language selection](docs/en/26-langue.png)
 
-### 2. Relier l'écran au Wi-Fi
+### 2. Connect the screen to Wi-Fi
 
-L'écran crée son propre Wi-Fi, « Ecran-Ender », et affiche comment le rejoindre. Il lui faut un réseau en **2,4 GHz**.
+The screen creates its own Wi-Fi network, "Ecran-Ender", and shows how to join it. It needs a **2.4 GHz** network.
 
-![Relier au Wi-Fi](docs/18-wifi.png)
+![Connect to Wi-Fi](docs/en/18-wifi.png)
 
-**Avec un téléphone ou un ordinateur**
+**With a phone or a computer**
 
-1. Scanner le QR code, ou rejoindre « Ecran-Ender » avec le mot de passe affiché.
-2. Une page s'ouvre. Sinon, aller sur `http://192.168.4.1`.
-3. Choisir son Wi-Fi, donner l'adresse, le port et la clé de l'imprimante, puis « Enregistrer et connecter ».
+1. Scan the QR code, or join "Ecran-Ender" with the password shown.
+2. A page opens. If not, go to `http://192.168.4.1`.
+3. Choose your Wi-Fi, enter the printer's address, port and key, then "Save and connect".
 
-![Page web de réglage](docs/web-wifi.png)
+![Setup web page](docs/en/web-wifi.png)
 
-**Ou directement sur l'écran** : toucher son réseau dans la liste, puis taper le mot de passe.
+**Or directly on the screen**: tap your network in the list, then type the password.
 
-![Clavier](docs/19-clavier.png)
+![Keyboard](docs/en/19-clavier.png)
 
-### 3. Relier l'imprimante
+### 3. Connect the printer
 
-Si l'imprimante n'a pas été réglée à l'étape précédente, l'écran affiche son adresse et un code à six chiffres :
+If the printer was not set up in the previous step, the screen shows its own address and a six-digit code:
 
-| **Sur l'écran** | **Saisie de l'adresse à la main** |
+| **On the screen** | **Typing the address by hand** |
 |---|---|
-| ![Sur l'écran](docs/20-relier.png) | ![Saisie de l'adresse à la main](docs/21-adresse.png) |
+| ![On the screen](docs/en/20-relier.png) | ![Typing the address by hand](docs/en/21-adresse.png) |
 
-Depuis un appareil relié au même Wi-Fi, ouvrir cette adresse, ou scanner le QR code qui contient déjà le code :
+From a device on the same Wi-Fi, open that address, or scan the QR code, which already includes the code:
 
-![Page web, réglage de l'imprimante](docs/web-imprimante.png)
+![Web page, printer setup](docs/en/web-imprimante.png)
 
-| Champ | Quoi mettre |
+| Field | What to enter |
 |---|---|
-| Adresse | L'adresse de l'imprimante, celle qui ouvre Fluidd ou Mainsail. Exemple : `192.168.1.20` |
-| Port | `80` à travers Fluidd ou Mainsail, `7125` pour Moonraker en direct |
-| Clé d'API | Voir ci-dessous. À laisser vide si l'imprimante n'en demande pas |
+| Address | The printer's address, the one that opens Fluidd or Mainsail. Example: `192.168.1.20` |
+| Port | `80` through Fluidd or Mainsail, `7125` for Moonraker directly |
+| API key | See below. Leave empty if the printer does not ask for one |
 
-Quand tout est bon, l'écran le confirme :
+When everything is right, the screen confirms it:
 
-![Imprimante reliée](docs/22-reliee.png)
+![Printer connected](docs/en/22-reliee.png)
 
-Tout se modifie ensuite dans **Système, Réseau**.
+Everything can be changed later in **System, Network**.
 
-## Trouver la clé d'API
+## Find the API key
 
-**Dans Fluidd**
+**In Fluidd**
 
-1. Ouvrir Fluidd dans un navigateur.
-2. Aller dans les **Paramètres**, la roue dentée du menu.
-3. Descendre jusqu'à la partie **Authentification**.
-4. Appuyer sur le bouton **Clé API** : la clé s'affiche, avec de quoi la copier.
+1. Open Fluidd in a browser.
+2. Go to **Settings**, the cog in the menu.
+3. Scroll down to the **Authentication** section.
+4. Press the **Api Key** button: the key appears, with a way to copy it.
 
-Ne pas appuyer sur « Actualiser » dans cette fenêtre : cela crée une nouvelle clé, et l'ancienne ne marche plus nulle part.
+Do not press "Refresh" in that window: it creates a new key, and the old one stops working everywhere.
 
-**Sans Fluidd**, sur la machine qui fait tourner Moonraker (chemin d'une installation habituelle) :
+**Without Fluidd**, on the machine running Moonraker (path of a usual installation):
 
 ```bash
 ~/moonraker/scripts/fetch-apikey.sh
 ```
 
-La clé est longue : la coller depuis la page web évite de la taper sur l'écran. Elle donne le contrôle complet de l'imprimante, donc ne pas la publier ni la laisser sur une photo.
+The key is long: pasting it from the web page saves typing it on the screen. It gives full control of the printer, so do not publish it or leave it in a photo.
 
-## Toutes les pages
+## All the pages
 
-### Accueil
+### Home
 
-Au repos : températures, position, préchauffage, origines, mesure du plateau et refroidissement. Toucher la buse, le plateau ou le ventilateur ouvre un pavé pour donner la valeur exacte.
+When idle: temperatures, position, preheating, homing, bed measurement and cooling down. Tapping the nozzle, the bed or the fan opens a keypad to enter the exact value.
 
-| **Au repos** | **Pavé numérique** |
+| **Idle** | **Keypad** |
 |---|---|
-| ![Au repos](docs/01-accueil.png) | ![Pavé numérique](docs/14-pave.png) |
+| ![Idle](docs/en/01-accueil.png) | ![Keypad](docs/en/14-pave.png) |
 
-Pendant une impression, l'accueil devient un tableau de bord : progression, temps restant, heure de fin, couche, vitesse et hauteur.
+During a print, the home page becomes a dashboard: progress, time left, end time, layer, speed and height.
 
-| **Impression en cours** | **En pause** |
+| **Printing** | **Paused** |
 |---|---|
-| ![Impression en cours](docs/02-impression.png) | ![En pause](docs/15-pause.png) |
-| **Terminée** | **Confirmation avant une action** |
-| ![Terminée](docs/16-terminee.png) | ![Confirmation avant une action](docs/13-confirmation.png) |
+| ![Printing](docs/en/02-impression.png) | ![Paused](docs/en/15-pause.png) |
+| **Finished** | **Confirmation before an action** |
+| ![Finished](docs/en/16-terminee.png) | ![Confirmation before an action](docs/en/13-confirmation.png) |
 
-### Chauffe
+### Heat
 
-Réglage de la buse et du plateau par pas de 5°, courbe des 10 dernières minutes, et préréglages PLA (205/60), PETG (235/75) et TPU (220/50).
+Nozzle and bed in 5° steps, a graph of the last 10 minutes, and presets for PLA (205/60), PETG (235/75) and TPU (220/50).
 
-![Chauffe](docs/03-chauffe.png)
+![Heat](docs/en/03-chauffe.png)
 
-### Bouger
+### Move
 
-Déplacements par pas de 0,1 à 50 mm (10 mm au plus en hauteur), origines, filament à pousser ou retirer, moteurs à libérer.
+Moves in steps of 0.1 to 50 mm (10 mm at most for height), homing, filament to push or retract, motors to release.
 
-![Bouger](docs/04-bouger.png)
+![Move](docs/en/04-bouger.png)
 
-### Fichiers
+### Files
 
-Les 60 fichiers les plus récents. En toucher un affiche la durée, le poids et les températures, puis permet de l'imprimer ou de le supprimer.
+The 60 most recent files. Tapping one shows its duration, weight and temperatures, then lets you print or delete it.
 
-| **Liste** | **Fiche d'un fichier** |
+| **List** | **File details** |
 |---|---|
-| ![Liste](docs/05-fichiers.png) | ![Fiche d'un fichier](docs/06-fiche.png) |
+| ![List](docs/en/05-fichiers.png) | ![File details](docs/en/06-fiche.png) |
 
-### Plateau
+### Bed
 
-Mesure à chaud ou à froid, carte des écarts en couleur, test du palpeur.
+Heated or cold measurement, colour map of the deviations, probe test.
 
-| **Carte mesurée** | **Avant la première mesure** |
+| **Measured map** | **Before the first measurement** |
 |---|---|
-| ![Carte mesurée](docs/07-plateau.png) | ![Avant la première mesure](docs/07-plateau-vide.png) |
+| ![Measured map](docs/en/07-plateau.png) | ![Before the first measurement](docs/en/07-plateau-vide.png) |
 
-### Affiner
+### Tune
 
-Vitesse, débit, ventilateur et hauteur de buse, même pendant l'impression. « Garder ce réglage » enregistre la hauteur dans l'imprimante, au repos seulement.
+Speed, flow, fan and nozzle height, even while printing. "Keep this setting" saves the height in the printer, only when idle.
 
-![Affiner](docs/08-affiner.png)
+![Tune](docs/en/08-affiner.png)
 
-### Système
+### System
 
-| **Écran : luminosité, veille, couleur, langue** | **Macros de l'imprimante** |
+| **Screen: brightness, sleep, colour, language** | **Printer macros** |
 |---|---|
-| ![Écran : luminosité, veille, couleur, langue](docs/09-systeme.png) | ![Macros de l'imprimante](docs/12-macros.png) |
-| **Console G-code** | **Réseau et mise à jour** |
-| ![Console G-code](docs/10-console.png) | ![Réseau et mise à jour](docs/11-reseau.png) |
+| ![Screen: brightness, sleep, colour, language](docs/en/09-systeme.png) | ![Printer macros](docs/en/12-macros.png) |
+| **G-code console** | **Network and updates** |
+| ![G-code console](docs/en/10-console.png) | ![Network and updates](docs/en/11-reseau.png) |
 
-« Relancer la carte mère » redémarre la carte de **l'imprimante**, pas l'écran.
+"Restart mainboard" restarts the board of the **printer**, not the screen.
 
-### Arrêt d'urgence et alertes
+### Emergency stop and alerts
 
-Le bouton rouge du menu coupe tout, après confirmation. Si l'imprimante s'arrête ou refuse la clé, l'écran l'explique et propose quoi faire.
+The red button in the menu cuts everything, after confirmation. If the printer stops or refuses the key, the screen explains it and suggests what to do.
 
-| **Imprimante arrêtée** | **Clé refusée** |
+| **Printer stopped** | **Key refused** |
 |---|---|
-| ![Imprimante arrêtée](docs/17-arret.png) | ![Clé refusée](docs/23-refus.png) |
+| ![Printer stopped](docs/en/17-arret.png) | ![Key refused](docs/en/23-refus.png) |
 
-## Changer de langue
+## Change the language
 
-Dans **Système, Écran**, bouton « Langue », ou en haut de la page de Wi-Fi. La page web suit la langue de l'écran. Les messages techniques de Klipper restent en anglais.
+In **System, Screen**, "Language" button, or at the top of the Wi-Fi page. The web page follows the screen's language. Klipper's technical messages stay in English.
 
-| **English** | **Deutsch** |
+| **Français** | **Deutsch** |
 |---|---|
-| ![English](docs/langue-en.png) | ![Deutsch](docs/langue-de.png) |
+| ![Français](docs/fr/01-accueil.png) | ![Deutsch](docs/de/01-accueil.png) |
 | **Español** | **Italiano** |
-| ![Español](docs/langue-es.png) | ![Italiano](docs/langue-it.png) |
+| ![Español](docs/es/01-accueil.png) | ![Italiano](docs/it/01-accueil.png) |
 
-## Réinitialiser l'écran
+## Reset the screen
 
-Dans **Système, Écran**, bouton rouge « Réinitialiser l'écran ». Il efface le Wi-Fi, l'adresse, la clé, la langue et les réglages, puis l'écran redémarre comme au premier jour. **L'imprimante n'est pas touchée.**
+In **System, Screen**, red "Reset the screen" button. It erases the Wi-Fi, address, key, language and settings, then the screen restarts as on day one. **The printer is not affected.**
 
-![Réinitialiser](docs/27-reinitialiser.png)
+![Reset](docs/en/27-reinitialiser.png)
 
-## En cas de problème
+## Troubleshooting
 
-| Ce qui se passe | À vérifier |
+| What happens | What to check |
 |---|---|
-| Mon Wi-Fi n'est pas dans la liste | L'écran ne voit que le 2,4 GHz |
-| « Clé refusée par l'imprimante » | Recopier la clé, sans espace ; elle a pu être renouvelée |
-| « Recherche de l'imprimante » sans fin | Adresse, port, imprimante allumée, même réseau |
-| « Klipper est arrêté » | Imprimante allumée et câble USB branché, puis « Relancer la carte mère » |
-| `Permission denied: /dev/ttyUSB0` | Refaire la commande `setfacl` : le droit se perd à chaque branchement |
+| My Wi-Fi is not in the list | The screen only sees 2.4 GHz |
+| "Key refused by the printer" | Copy the key again, without spaces; it may have been renewed |
+| "Looking for the printer" forever | Address, port, printer switched on, same network |
+| "Klipper is stopped" | Printer on and USB cable plugged in, then "Restart mainboard" |
+| `Permission denied: /dev/ttyUSB0` | Run the `setfacl` command again: the permission is lost each time the screen is plugged in |
 
-## Utilisation prudente
+## Safe use
 
-- Les boutons agissent sur la vraie imprimante. Avant des origines ou une mesure : plateau vide, rien à portée de la tête.
-- « Garder ce réglage », dans Affiner, enregistre la hauteur de buse et redémarre Klipper.
-- L'arrêt d'urgence de l'écran passe par le Wi-Fi. Il ne remplace pas l'interrupteur de l'imprimante.
+- The buttons act on the real printer. Before homing or measuring: empty bed, nothing within reach of the head.
+- "Keep this setting", in Tune, saves the nozzle height and restarts Klipper.
+- The screen's emergency stop goes over Wi-Fi. It does not replace the printer's power switch.
 
-## Compiler et modifier
+## Build and modify
 
 ```bash
 python3 -m venv ~/.local/share/platformio-venv
@@ -257,61 +259,61 @@ python3 -m venv ~/.local/share/platformio-venv
 ```
 
 ```bash
-./installer.sh                       # compile et installe, en gardant les réglages
-./installer.sh --neuf                # efface toute la mémoire de l'écran, puis installe
-./installer.sh /dev/ttyUSB1          # autre port
+./installer.sh                       # builds and installs, keeping the settings
+./installer.sh --neuf                # erases the screen's whole memory, then installs
+./installer.sh /dev/ttyUSB1          # another port
 ```
 
-La première compilation télécharge les outils nécessaires.
+The first build downloads the tools it needs. The comments in the code are in French.
 
-| Chemin | Rôle |
+| Path | Role |
 |---|---|
-| `src/ui.cpp` | Les pages |
-| `src/main.cpp` | Liaison Moonraker, Wi-Fi, veille |
-| `src/etat.h` | Données échangées entre les deux |
-| `src/langues.h` | Textes dans les cinq langues |
-| `sim/textes.py` | Vérifie les traductions |
-| `src/page.h` | Page web de réglage |
-| `sim/faire.sh` | Dessine les pages sur le PC, sans l'écran |
-| `controle.py` | Contrôle par USB : `etat`, `"page 3"`, `photo image.ppm` |
-| `polices/creer.py` | Recrée les polices avec accents et icônes |
+| `src/ui.cpp` | The pages |
+| `src/main.cpp` | Moonraker connection, Wi-Fi, sleep |
+| `src/etat.h` | Data shared between the two |
+| `src/langues.h` | Texts in the five languages |
+| `sim/textes.py` | Checks the translations |
+| `src/page.h` | Setup web page |
+| `sim/faire.sh` | Draws the pages on the PC, without the screen |
+| `controle.py` | Control over USB: `etat`, `"page 3"`, `photo image.ppm` |
+| `polices/creer.py` | Rebuilds the fonts with accents and icons |
 
-Le simulateur et les polices demandent ces outils en plus, et une première compilation déjà faite :
+The simulator and the fonts need these extra tools, and a first build already done:
 
 ```bash
 cd polices && npm ci && python3 -m venv venv && venv/bin/pip install fonttools brotli && cd ..
 sim/faire.sh
 ```
 
-Pour voir une autre langue dans le simulateur : `LANGUE=2 sim/construction/sim` (0 français, 1 anglais, 2 allemand, 3 espagnol, 4 italien).
+To see another language in the simulator: `LANGUE=2 sim/construction/sim` (0 French, 1 English, 2 German, 3 Spanish, 4 Italian).
 
-## Revenir au logiciel d'origine
+## Go back to the original software
 
-Remettre le logiciel d'origine efface tous les réglages de l'écran :
+Restoring the original software erases all the screen's settings:
 
 ```bash
-~/.local/share/esptool/bin/esptool --port /dev/ttyUSB0 --baud 921600 write-flash --erase-all 0 origine-FNK0115L.bin
+~/.local/share/esptool/bin/esptool --port /dev/ttyUSB0 --baud 921600 write-flash --erase-all 0 original-FNK0115L.bin
 ```
 
 ## Secrets
 
-Le Wi-Fi, l'adresse et la clé de l'imprimante restent dans la mémoire de l'écran, sans chiffrement. Ils ne sont pas dans ce dépôt.
+The Wi-Fi, the printer's address and its key stay in the screen's memory, unencrypted. They are not in this repository.
 
-Le Wi-Fi de l'écran et la page de réglage n'existent que pendant le réglage, avec un mot de passe et un code tirés au hasard. La page ne renvoie jamais la clé enregistrée. Elle est en HTTP simple : à utiliser sur un réseau de confiance.
+The screen's Wi-Fi and the setup page only exist during setup, with a randomly drawn password and code. The page never sends back the saved key. It uses plain HTTP: use it on a trusted network.
 
-## Composants utilisés
+## Components used
 
-| Composant | Licence |
+| Component | Licence |
 |---|---|
 | [LVGL](https://lvgl.io) 8, ArduinoJson | MIT |
 | WebSockets | LGPL 2.1 |
-| [esp32-smartdisplay](https://github.com/rzeldent/esp32-smartdisplay) | GPL 3.0 (la copie utilisée se déclare MIT) |
-| Fichier de carte, d'après [CYD-Klipper](https://github.com/suchmememanyskill/CYD-Klipper) | GPL 3.0 |
-| Police Montserrat | OFL 1.1 |
-| Icônes Material Design Icons | Apache 2.0 |
+| [esp32-smartdisplay](https://github.com/rzeldent/esp32-smartdisplay) | GPL 3.0 (the copy used declares itself MIT) |
+| Board file, based on [CYD-Klipper](https://github.com/suchmememanyskill/CYD-Klipper) | GPL 3.0 |
+| Montserrat font | OFL 1.1 |
+| Material Design Icons | Apache 2.0 |
 
 ## Licence
 
-Ce projet est distribué sous [licence GNU GPL 3.0](LICENSE). Chacun peut l'utiliser, le modifier et le partager, à condition de garder la même licence et de fournir le code source avec toute version diffusée. Il est fourni sans aucune garantie.
+This project is distributed under the [GNU GPL 3.0 licence](LICENSE). Anyone may use, modify and share it, provided they keep the same licence and supply the source code with any version they distribute. It comes with no warranty.
 
-Chaque composant cité plus haut garde sa propre licence.
+Each component listed above keeps its own licence.
