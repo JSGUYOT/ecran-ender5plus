@@ -23,6 +23,7 @@ Interface en **français, anglais, allemand, espagnol et italien**. Les images d
 11. [Revenir au logiciel d'origine](#revenir-au-logiciel-dorigine)
 12. [Secrets](#secrets)
 13. [Composants utilisés](#composants-utilisés)
+14. [Licence](#licence)
 
 ## Matériel
 
@@ -299,3 +300,9 @@ Le Wi-Fi de l'écran et la page de réglage n'existent que pendant le réglage, 
 | Fichier de carte, d'après [CYD-Klipper](https://github.com/suchmememanyskill/CYD-Klipper) | GPL 3.0 |
 | Police Montserrat | OFL 1.1 |
 | Icônes Material Design Icons | Apache 2.0 |
+
+## Licence
+
+Ce projet est distribué sous [licence GNU GPL 3.0](LICENSE). Chacun peut l'utiliser, le modifier et le partager, à condition de garder la même licence et de fournir le code source avec toute version diffusée. Il est fourni sans aucune garantie.
+
+Chaque composant cité plus haut garde sa propre licence.
