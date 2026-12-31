@@ -10,10 +10,11 @@
 #include <WebSocketsClient.h>
 #include <WiFi.h>
 #include <deque>
+#include <nvs_flash.h>
 #include "etat.h"
 #include "page.h"
 #include "ui.h"
-Etat E; Reglages R = {80, 15, 0}; static SemaphoreHandle_t mx; static Preferences P;
+Etat E; Reglages R = {80, 15, 0, -1}; static SemaphoreHandle_t mx; static Preferences P;
 static String hote, cle, reseau, passe; static uint16_t port = 80;
 extern "C" { void *ui_malloc(size_t n) { return heap_caps_malloc_prefer(n, 2, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT, MALLOC_CAP_8BIT); } void *ui_realloc(void *p, size_t n) { return heap_caps_realloc_prefer(p, n, 2, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT, MALLOC_CAP_8BIT); } uint32_t ui_millis() { return millis(); } }
 void verrou() { xSemaphoreTakeRecursive(mx, portMAX_DELAY); } void liberer() { xSemaphoreGiveRecursive(mx); }
@@ -28,9 +29,10 @@ void gcode(const char *f, ...) { char b[400]; va_list a; va_start(a, f); vsnprin
 void imprimer(const char *n) { demande("printer.print.start", champ("filename", n)); } void impression(const char *q) { demande((String("printer.print.") + q).c_str()); }
 void urgence() { verrou(); file.clear(); file.push_back({ID_CMD, "printer.emergency_stop", "{}"}); liberer(); } void relancer(bool f) { demande(f ? "printer.firmware_restart" : "printer.restart"); }
 void lire_fichiers() { veut_fichiers = true; } void lire_detail(const char *n) { E.d.ok = false; demande("server.files.metadata", champ("filename", n), ID_DETAIL); } void supprimer(const char *n) { demande("server.files.delete_file", champ("path", (String("gcodes/") + n).c_str())); }
-void luminosite(int p) { smartdisplay_lcd_set_backlight(p / 100.f); } void garder_reglages() { Preferences q; q.begin("ender", false); q.putInt("lum", R.luminosite); q.putInt("veille", R.veille); q.putInt("accent", R.accent); q.end(); }
+void luminosite(int p) { smartdisplay_lcd_set_backlight(p / 100.f); } void garder_reglages() { Preferences q; q.begin("ender", false); q.putInt("lum", R.luminosite); q.putInt("veille", R.veille); q.putInt("accent", R.accent); q.putInt("langue", R.langue); q.end(); }
 void ouvrir_maj() { veut_maj = true; } void oublier_wifi() { E.choix_wifi = true; E.nres = 0; E.vres++; veut_scan = true; } void wifi_choisi(const char *n, const char *p) { E.choix_wifi = false; if (n[0]) { wn = n; wp = p; veut_wifi = true; } else if (!reseau.length()) oublier_wifi(); }
 
+static volatile bool veut_zero; void reinitialiser() { veut_zero = true; }
 void regler_imprimante(bool o) { if (o) ouvrir_reglage = true; else fermer_reglage = true; } void imprimante_choisie(const char *a, const char *c) { if (veut_liaison) return; avec_a = a; avec_c = c; la = a ? a : ""; lc = c ? c : ""; veut_liaison = true; }
 
 // --- lecture des réponses de l'imprimante
@@ -81,7 +83,7 @@ static const char *regler(String a, bool aa, String c, bool cc) {               
   Preferences q; q.begin("ender", false); if (aa) { hote = a; port = p; q.putString("hote", hote); q.putUShort("port", port); } if (cc) { cle = c; q.putString("cle", cle); } q.end(); montrer_liaison(); verrou(); E.lien = L_IMPRIMANTE; file.clear(); liberer(); relancer_ws = attend_lien = true; t_lien = 0; return nullptr; }
 static bool par_ap() { return ap && web.client().localIP() == WiFi.softAPIP(); }              // déjà protégé par le mot de passe affiché : pas de code en plus
 static void routes() {
-  web.on("/", HTTP_GET, [] { String s = FPSTR(PAGE); bool la = par_ap(); s.replace("%ADRESSE%", hote); s.replace("%PORT%", String(port)); s.replace("%MODE%", la ? "ap" : "lan"); s.replace("%CLE%", cle.length() ? "Une clé est enregistrée. Laisse vide pour la garder." : "Aucune clé enregistrée."); web.sendHeader("Cache-Control", "no-store"); web.send(200, "text/html; charset=utf-8", s); });
+  web.on("/", HTTP_GET, [] { String s = FPSTR(PAGE); bool la = par_ap(); s.replace("%ADRESSE%", hote); s.replace("%PORT%", String(port)); s.replace("%LANG%", String(R.langue > 0 ? R.langue : 0)); s.replace("%MODE%", la ? "ap" : "lan"); s.replace("%CLE%", cle.length() ? "Une clé est enregistrée. Laisse vide pour la garder." : "Aucune clé enregistrée."); web.sendHeader("Cache-Control", "no-store"); web.send(200, "text/html; charset=utf-8", s); });
   web.on("/etat", HTTP_GET, [] { JsonDocument d; d["wifi"] = essai_wifi || veut_wifi ? 1 : echec_wifi ? 3 : WiFi.isConnected() ? 2 : 0; d["lien"] = (int)E.lien; d["ip"] = WiFi.isConnected() ? WiFi.localIP().toString() : String(); String s; serializeJson(d, s); web.sendHeader("Cache-Control", "no-store"); web.send(200, "application/json", s); });
   web.on("/reseaux", HTTP_GET, [] { if (!par_ap()) { web.send(403, "text/plain", ""); return; } if (web.hasArg("relire")) { veut_scan = true; } JsonDocument d; d["cherche"] = (bool)veut_scan; JsonArray a = d["noms"].to<JsonArray>(); verrou(); for (int i = 0; i < E.nres; i++) a.add(String(E.res[i])); liberer(); String s; serializeJson(d, s); web.send(200, "application/json", s); });
   web.on("/regler", HTTP_POST, [] { bool la = par_ap(); String k = web.arg("code"); k.replace(" ", ""); if (!la && (!E.reglage || k != E.code)) { if (++faux >= 5) nouveau_code(); vTaskDelay(pdMS_TO_TICKS(800)); web.send(403, "text/plain; charset=utf-8", "Ce code n'est pas le bon : regarde celui affiché sur l'écran."); return; } bool sans = web.hasArg("sans"); String c = web.arg("cle"); String rs = web.arg("reseau"), rp = web.arg("passe"), h = web.arg("adresse"), pt = web.arg("port"); h.trim(); if (h.length() && pt.length() && h.indexOf(':', h.startsWith("http://") ? 7 : 0) < 0) { while (h.endsWith("/")) h.remove(h.length() - 1); h += ":" + pt; }
@@ -104,6 +106,7 @@ static void reseau_boucle(void *) {
   routes();
   WiFi.mode(WIFI_STA); WiFi.setHostname("ecran-ender"); WiFi.setSleep(false); WiFi.setAutoReconnect(true); if (reseau.length()) WiFi.begin(reseau.c_str(), passe.c_str()); configTzTime("CET-1CEST,M3.5.0,M10.5.0/3", "fr.pool.ntp.org", "pool.ntp.org"); bool lance = false, essai = false; uint32_t t1 = 0, t_maj = 0, t_essai = 0, t_wifi = millis(); String an, ap;
   for (;;) {
+    if (veut_zero) { vTaskDelay(pdMS_TO_TICKS(1200)); verrou(); ws.disconnect(); WiFi.disconnect(true, true); vTaskDelay(200); WiFi.mode(WIFI_OFF); nvs_flash_deinit(); nvs_flash_erase(); ESP.restart(); }   // efface Wi-Fi, adresse, clé et réglages
     bool c = WiFi.isConnected(); reglage_boucle(c); if (relancer_ws) { relancer_ws = false; if (lance) ws.disconnect(); lance = en_ligne = abonne = false; } if (c && !lance && hote.length()) { ws.begin(hote.c_str(), port, "/websocket"); ws.setExtraHeaders(cle.length() ? (String("X-Api-Key: ") + cle).c_str() : "X-Client: ecran-ender"); ws.onEvent(evenement); ws.setReconnectInterval(3000); ws.enableHeartbeat(15000, 5000, 2); lance = true; } if (lance) { errno = 0; ws.loop(); }   // errno restant d'une requête HTTP : WiFiClient croirait la liaison coupée
     if (millis() - t1 > 1000) { t1 = millis(); struct tm h; bool ok = getLocalTime(&h, 0); verrou(); E.heure = ok ? h.tm_hour : -1; E.minute = ok ? h.tm_min : 0; E.rssi = c ? WiFi.RSSI() : -100; copie(E.ip, sizeof E.ip, c ? WiFi.localIP().toString().c_str() : "–"); copie(E.reseau, sizeof E.reseau, reseau.c_str()); if (!c) E.lien = L_WIFI; else if (E.lien == L_WIFI) E.lien = L_IMPRIMANTE; bool relire = en_ligne && E.lien == L_OK && (!abonne || E.klipper != K_PRET); liberer();
       if (relire && millis() - t_info > 3000) { t_info = millis(); envoyer(ID_INFO, "server.info", "{}"); } if (c) t_wifi = millis(); else if (!essai && !veut_scan && !E.choix_wifi && reseau.length() && millis() - t_wifi > 30000) { t_wifi = millis(); WiFi.disconnect(); WiFi.begin(reseau.c_str(), passe.c_str()); } }
@@ -121,12 +124,12 @@ static void console_usb() {
   static String s; while (Serial.available()) { char c = Serial.read(); if (c != '\n') { if (s.length() < 60) s += c; continue; } s.trim();
     if (s == "etat") Serial.printf("ETAT lien=%d klipper=%d travail=%d buse=%.1f/%.0f plateau=%.1f/%.0f fichiers=%d macros=%d mesh=%d heure=%02d:%02d rssi=%d ip=%s libre=%u interne=%u duree=%lus msg=%s\n", E.lien, E.klipper, E.travail, E.buse, E.buse_c, E.plateau, E.plateau_c, E.nf, E.nmacro, E.mn, E.heure, E.minute, E.rssi, E.ip, ESP.getFreePsram(), ESP.getFreeHeap(), millis() / 1000, E.message);
     else if (s == "regler") regler_imprimante(true); else if (s == "fermer") regler_imprimante(false);
-    else if (s == "intro") ui_intro();
+    else if (s == "intro") ui_intro(); else if (s == "reinitialiser") reinitialiser();
     else if (s == "wifi") oublier_wifi(); else if (s == "retour") { if (reseau.length()) E.choix_wifi = false; }
     else if (s.startsWith("page ")) { int n = s.substring(5).toInt(); if (n >= 0 && n < 7) ui_page(n); } else if (s == "photo") { copie_ecran = (lv_color_t *)ps_malloc(800 * 480 * 2); if (copie_ecran) { lv_obj_invalidate(lv_scr_act()); lv_refr_now(nullptr); Serial.print("PHOTO\n"); Serial.write((uint8_t *)copie_ecran, 800 * 480 * 2); free(copie_ecran); copie_ecran = nullptr; } } s = ""; } }
 void setup() {
   Serial.setRxBufferSize(512); Serial.begin(115200); mx = xSemaphoreCreateRecursiveMutex(); smartdisplay_init(); smartdisplay_lcd_set_backlight(0); lv_disp_drv_t *d = lv_disp_get_default()->driver; vrai_flush = d->flush_cb; d->flush_cb = flush2;
-  P.begin("ender", false); reseau = P.getString("reseau", ""); passe = P.getString("passe", ""); cle = P.getString("cle", ""); hote = P.getString("hote", ""); port = P.getUShort("port", 80); R.luminosite = P.getInt("lum", 80); R.veille = P.getInt("veille", 15); R.accent = P.getInt("accent", 0); P.end();
+  P.begin("ender", false); reseau = P.getString("reseau", ""); passe = P.getString("passe", ""); cle = P.getString("cle", ""); hote = P.getString("hote", ""); port = P.getUShort("port", 80); R.luminosite = P.getInt("lum", 80); R.veille = P.getInt("veille", 15); R.accent = P.getInt("accent", 0); R.langue = P.getInt("langue", -1); P.end();
   montrer_liaison(); E.heure = -1; E.vitesse = E.debit = 100; ui_creer(); ui_intro(); if (!reseau.length()) oublier_wifi(); lv_refr_now(nullptr); luminosite(R.luminosite); xTaskCreatePinnedToCore(reseau_boucle, "reseau", 16384, nullptr, 1, nullptr, 0); Serial.printf("Ecran Ender pret (wifi %s, adresse %s, cle %s)\n", reseau.length() ? "oui" : "non", hote.length() ? "oui" : "non", cle.length() ? "oui" : "non"); }
 void loop() {
   static uint32_t t = 0; static bool dort = false; verrou(); lv_timer_handler(); if (millis() - t > 200) { t = millis(); ui_maj(); } console_usb();

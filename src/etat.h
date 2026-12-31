@@ -27,9 +27,9 @@ struct Etat {
   char avis[120]; uint32_t vavis;                                                                 // message court à afficher
 };
 extern Etat E;
-struct Reglages { int luminosite, veille, accent; }; extern Reglages R;                           // %, minutes (0 = jamais), couleur
+struct Reglages { int luminosite, veille, accent, langue; }; extern Reglages R;                   // %, minutes (0 = jamais), couleur, langue (-1 = jamais choisie)
 void verrou(); void liberer();
 void gcode(const char *fmt, ...); void imprimer(const char *nom); void impression(const char *quoi);   // pause, resume, cancel
 void urgence(); void relancer(bool firmware); void lire_fichiers(); void lire_detail(const char *nom); void supprimer(const char *nom);
-void luminosite(int pct); void garder_reglages(); void ouvrir_maj(); void oublier_wifi(); void wifi_choisi(const char *nom, const char *passe);
+void luminosite(int pct); void garder_reglages(); void ouvrir_maj(); void oublier_wifi(); void reinitialiser(); void wifi_choisi(const char *nom, const char *passe);
 void regler_imprimante(bool ouvrir); void imprimante_choisie(const char *adresse, const char *cle);   // nullptr = garder la valeur actuelle
