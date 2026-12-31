@@ -1,0 +1,9 @@
+.pio/
+*.log
+polices/node_modules/
+polices/venv/
+sim/construction/
+sim/images/
+*.ppm
+*.bin
+__pycache__/
